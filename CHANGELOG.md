@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.1.3](https://github.com/acramsay/opencode-shield-bash/compare/v2.1.2...v2.1.3) (2026-12-29)
+
+### Bug Fixes
+
+* mark TUI peers optional ([fa0e152](https://github.com/acramsay/opencode-shield-bash/commit/fa0e15298b6ffbd8eb90e9c69f7fe77cee7ed37d))
+
 ## [2.1.2](https://github.com/acramsay/opencode-shield-bash/compare/v2.1.1...v2.1.2) (2026-11-01)
 
 ### Bug Fixes
