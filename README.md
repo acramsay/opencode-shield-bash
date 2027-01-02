@@ -121,6 +121,11 @@ The RPC route resolves to the server's default location unless the call names on
 passes the session's location, so the sidebar works whether the plugin is installed globally or
 per project.
 
+## Known upstream issues
+
+- [anomalyco/opencode#63894](https://github.com/anomalyco/opencode/issues/63894) — Since opencode v2.3.0, any session created with a `parentID` reports to its parent when a turn ends and wakes it. The judge sessions rely on `parentID` for child-session navigation, lifecycle, and staying out of the roots-only session list, so every uncached judge turn also adds a `Subagent finished · Shield Bash` notice to the root session and triggers a root response. There is no plugin-side opt-out yet; this issue tracks adding one for hidden/plugin-owned children.
+- [anomalyco/opencode#39986](https://github.com/anomalyco/opencode/issues/39986) — The packaged CLI does not reliably run the Solid/OpenTUI transform on external TSX under `node_modules`; the published TUI is precompiled as a workaround (see `scripts/build-tui.ts`).
+
 ## Development
 
 ```sh
