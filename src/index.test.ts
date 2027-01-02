@@ -6,7 +6,7 @@ import type { Plugin } from "@opencode/plugin"
 import { setup } from "./index"
 import { openDb, POLICY_PROMPT, recordEvent } from "./lib"
 
-type FakeSession = { parentID?: string }
+type FakeSession = { parentID?: string; title?: string }
 
 type FakeOptions = {
   options?: Record<string, unknown>
@@ -27,6 +27,7 @@ const makeCtx = (sessions: Record<string, FakeSession>, opts: FakeOptions = {}) 
     prompts: 0,
     promptTexts: [] as string[],
     gets: 0,
+    lists: 0,
     promptActive: 0,
     promptMaxActive: 0,
     waits: 0,
@@ -60,7 +61,17 @@ const makeCtx = (sessions: Record<string, FakeSession>, opts: FakeOptions = {}) 
       state.createdPermissions.push(input.permissions)
       await new Promise((r) => setTimeout(r, 5))
       if (opts.failFirstCreate && state.creates === 1) throw new Error("boom")
-      return { id: `judge-${state.creates}`, parentID: input.parentID, permissions: input.permissions }
+      const id = `judge-${state.creates}`
+      sessions[id] = { parentID: input.parentID, title: input.title }
+      return { id, parentID: input.parentID, title: input.title, permissions: input.permissions }
+    },
+    list: async (input: any = {}) => {
+      state.lists++
+      const data = Object.entries(sessions)
+        .filter(([, session]) => (session.parentID ?? null) === (input.parentID ?? null))
+        .map(([id, session]) => ({ id, parentID: session.parentID, title: session.title }))
+        .reverse()
+      return { data, cursor: {} }
     },
     prompt: async (input: any) => {
       state.prompts++
@@ -192,6 +203,33 @@ describe("judge session lifecycle", () => {
     await gate(beforeHandlers[0], "cmd-c", "sub-1")
     expect(state.creates).toBe(1)
     expect(state.createdParents).toEqual(["root-1"])
+  })
+
+  test("a restart reuses the root's existing judge child instead of creating another", async () => {
+    const sessions: Record<string, FakeSession> = { "root-1": {}, "other-child": { parentID: "root-1", title: "Other" } }
+    const first = await initPlugin(sessions)
+    await gate(first.beforeHandlers[0], "cmd-a", "root-1")
+    expect(first.state.creates).toBe(1)
+
+    const second = await initPlugin(sessions)
+    await gate(second.beforeHandlers[0], "cmd-b", "root-1")
+    expect(second.state.creates).toBe(0)
+    expect(second.state.prompts).toBe(1)
+
+    // The reused judge must still get the policy injection and tool stripping.
+    const judge = { sessionID: "judge-1", tools: { shell: {} }, system: [{ type: "text", text: "agent" }], options: {} as Record<string, unknown> }
+    second.contextHandlers[0](judge)
+    expect(judge.system).toEqual([{ type: "text", text: POLICY_PROMPT }])
+    expect(Object.keys(judge.tools)).toEqual([])
+  })
+
+  test("an unrelated child session is not mistaken for a judge", async () => {
+    const { state, beforeHandlers } = await initPlugin({
+      "root-1": {},
+      "sub-1": { parentID: "root-1", title: "Explore" },
+    })
+    await gate(beforeHandlers[0], "cmd-a", "root-1")
+    expect(state.creates).toBe(1)
   })
 
   test("each root session gets its own judge child", async () => {

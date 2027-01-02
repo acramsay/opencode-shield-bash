@@ -154,10 +154,28 @@ export function createJudge(
     return promise
   }
 
+  // judgeByRoot is process-local, so a restart would otherwise create a second
+  // judge child for the same root. Reuse an existing titled child instead.
+  const findExistingJudge = async (rootID: string): Promise<string | undefined> => {
+    let cursor: string | undefined
+    do {
+      const page = await ctx.session.list({ parentID: rootID, order: "desc", cursor })
+      const found = page.data.find((session) => session.title === JUDGE_TITLE)
+      if (found) return found.id
+      cursor = page.cursor.next ?? undefined
+    } while (cursor)
+    return undefined
+  }
+
   const ensureJudgeSession = (rootID: string): Promise<string> => {
     const pending = judgeByRoot.get(rootID)
     if (pending) return pending
     const created = (async () => {
+      const existing = await findExistingJudge(rootID)
+      if (existing) {
+        judgeSessions.add(existing)
+        return existing
+      }
       // A child of the root, so the TUI's child-session nav reaches it and it
       // stays out of the session list and tied to the root's lifecycle. The
       // deny-all permission set strips every tool from the request; the context
