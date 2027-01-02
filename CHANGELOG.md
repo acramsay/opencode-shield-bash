@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.1.4](https://github.com/acramsay/opencode-shield-bash/compare/v2.1.3...v2.1.4) (2027-01-02)
+
+### Bug Fixes
+
+* check for existing session(s) by name before creating a new ([68ff864](https://github.com/acramsay/opencode-shield-bash/commit/68ff8647cef55f7056dd6ef14290cde349591388))
+
 ## [2.1.3](https://github.com/acramsay/opencode-shield-bash/compare/v2.1.2...v2.1.3) (2026-12-29)
 
 ### Bug Fixes
